@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cheetah Cyber Cafe — Apna Feedback Dein</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16233f;
+    --ink-soft:#243457;
+    --gold:#e2a33b;
+    --gold-soft:#f0c272;
+    --paper:#f6f0e1;
+    --paper-line:#cdbd95;
+    --charcoal:#2b2620;
+    --charcoal-soft:#5c5446;
+    --teal:#3f7068;
+    --danger-soft:#a85c46;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--ink);
+    background-image:radial-gradient(circle at 50% -10%, var(--ink-soft) 0%, var(--ink) 55%);
+    font-family:'Work Sans', system-ui, -apple-system, sans-serif;
+    color:var(--charcoal);
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:40px 16px 64px;
+  }
+
+  .mono{ font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+  .receipt{
+    position:relative;
+    width:100%;
+    max-width:430px;
+    background:var(--paper);
+    margin-top:18px;
+    padding:30px 24px 22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.4);
+    border-radius:3px;
+  }
+
+  /* perforated ticket edge */
+  .receipt::before{
+    content:"";
+    position:absolute;
+    top:-9px; left:0; right:0;
+    height:18px;
+    background-image:radial-gradient(circle 9px at 18px 9px, var(--ink) 9px, transparent 9.5px);
+    background-size:36px 18px;
+    background-repeat:repeat-x;
+  }
+
+  .letterhead{
+    text-align:center;
+    margin-bottom:14px;
+  }
+  .letterhead h1{
+    margin:0;
+    font-size:21px;
+    font-weight:800;
+    letter-spacing:1.5px;
+    color:var(--ink);
+    text-transform:uppercase;
+  }
+  .letterhead p{
+    margin:6px 0 0;
+    font-size:11.5px;
+    letter-spacing:1px;
+    color:var(--charcoal-soft);
+    text-transform:uppercase;
+  }
+
+  .dotted{
+    border:none;
+    border-top:2px dashed var(--paper-line);
+    margin:16px 0;
+  }
+
+  .token-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    letter-spacing:.5px;
+    color:var(--charcoal-soft);
+    text-transform:uppercase;
+  }
+  .token-row + .token-row{ margin-top:6px; }
+  .token-row span:last-child{ color:var(--ink); font-weight:700; }
+  #statusValue{ color:var(--teal); }
+  #statusValue.is-pending{ color:var(--gold-soft); filter:brightness(.7); }
+  #statusValue.is-done{ color:var(--teal); }
+
+  .step-label{
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--charcoal-soft);
+    margin:0 0 4px;
+  }
+  .step-title{
+    font-size:17px;
+    font-weight:700;
+    margin:0 0 4px;
+    color:var(--ink);
+  }
+  .step-sub{
+    font-size:12.5px;
+    color:var(--charcoal-soft);
+    margin:0 0 16px;
+    line-height:1.5;
+  }
+
+  .stars{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:6px;
+  }
+  .star-btn{
+    background:none;
+    border:none;
+    padding:4px;
+    cursor:pointer;
+    line-height:0;
+  }
+  .star-btn svg path{
+    fill:transparent;
+    stroke:var(--ink);
+    stroke-width:1.4;
+    transition:fill .12s ease, stroke .12s ease;
+  }
+  .star-btn.active svg path{
+    fill:var(--gold);
+    stroke:var(--gold);
+  }
+  .star-hint{
+    text-align:center;
+    font-size:12px;
+    color:var(--charcoal-soft);
+    min-height:16px;
+  }
+
+  .panel{ display:none; }
+  .panel.is-visible{
+    display:block;
+    animation:feedSlide .35s ease;
+  }
+  @keyframes feedSlide{
+    from{ opacity:0; transform:translateY(-6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .category{
+    border:1.5px solid var(--paper-line);
+    background:rgba(255,255,255,.28);
+    margin-bottom:8px;
+  }
+  .category summary{
+    cursor:pointer;
+    list-style:none;
+    padding:10px 12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    font-weight:700;
+    color:var(--ink);
+    letter-spacing:.3px;
+  }
+  .category summary::-webkit-details-marker{ display:none; }
+  .category summary::after{
+    content:"+";
+    font-size:16px;
+    color:var(--charcoal-soft);
+    flex-shrink:0;
+    margin-left:8px;
+  }
+  .category[open] summary::after{ content:"–"; }
+  .category[open] summary{ border-bottom:1.5px dashed var(--paper-line); }
+  .category-count{
+    font-weight:400;
+    color:var(--charcoal-soft);
+    margin-left:6px;
+  }
+
+  .suggestion-list{
+    list-style:none;
+    margin:0;
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .suggestion-item{
+    display:block;
+    position:relative;
+  }
+  .suggestion-item input{
+    position:absolute;
+    opacity:0;
+    pointer-events:none;
+  }
+  .suggestion-card{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    padding:10px 12px;
+    border:1.5px solid var(--paper-line);
+    background:rgba(255,255,255,.45);
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .suggestion-item input:checked + .suggestion-card{
+    border-color:var(--gold);
+    background:rgba(226,163,59,.14);
+  }
+  .suggestion-idx{
+    font-size:11px;
+    font-weight:700;
+    color:var(--charcoal-soft);
+    flex-shrink:0;
+    padding-top:1px;
+  }
+  .suggestion-item input:checked + .suggestion-card .suggestion-idx{
+    color:var(--ink);
+  }
+  .suggestion-text{
+    font-size:13px;
+    line-height:1.5;
+    color:var(--charcoal);
+  }
+  .suggestion-custom .suggestion-text{ font-weight:600; color:var(--ink); }
+  #suggestionGroups{ margin-bottom:10px; }
+  .custom-card{ margin-bottom:14px; }
+
+  .edit-label{
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--charcoal-soft);
+    margin:4px 0 6px;
+    display:block;
+  }
+  textarea{
+    width:100%;
+    min-height:90px;
+    resize:vertical;
+    border:1.5px solid var(--paper-line);
+    background:#fffdf8;
+    padding:10px 11px;
+    font-family:'Work Sans', sans-serif;
+    font-size:13.5px;
+    line-height:1.5;
+    color:var(--charcoal);
+  }
+  textarea:focus{ outline:2px solid var(--gold); border-color:var(--gold); }
+
+  .submit-btn{
+    width:100%;
+    margin-top:14px;
+    padding:13px 16px;
+    border:none;
+    background:var(--gold);
+    color:var(--ink);
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:.5px;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:background .15s ease, opacity .15s ease;
+  }
+  .submit-btn:disabled{
+    background:var(--paper-line);
+    color:#8b8268;
+    cursor:not-allowed;
+  }
+  .submit-btn:not(:disabled):hover{ background:var(--gold-soft); }
+
+  .low-card{
+    background:rgba(63,112,104,.08);
+    border:1.5px solid var(--teal);
+    padding:16px 14px;
+  }
+  .low-card p{
+    margin:0;
+    font-size:13.5px;
+    line-height:1.6;
+    color:var(--charcoal);
+  }
+  .low-card p + p{ margin-top:8px; }
+
+  .confirm-card{
+    border:1.5px solid var(--teal);
+    background:rgba(63,112,104,.08);
+    padding:14px;
+    margin-top:14px;
+  }
+  .confirm-card .confirm-title{
+    font-size:13px;
+    font-weight:700;
+    color:var(--teal);
+    margin:0 0 8px;
+  }
+  .confirm-card p{
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--charcoal);
+    margin:0 0 10px;
+  }
+  .copy-row{
+    display:flex;
+    gap:8px;
+  }
+  .copy-row textarea{ flex:1; min-height:60px; font-size:12.5px; }
+  .small-btn{
+    flex-shrink:0;
+    border:1.5px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    padding:0 12px;
+    cursor:pointer;
+  }
+  .small-btn:hover{ background:var(--ink); color:var(--paper); }
+  .fallback-link{
+    display:block;
+    text-align:center;
+    margin-top:10px;
+    font-size:11.5px;
+    color:var(--ink);
+  }
+
+  .footer{
+    text-align:center;
+    margin-top:18px;
+  }
+  .barcode{
+    height:34px;
+    margin-bottom:10px;
+    background:repeating-linear-gradient(90deg,
+      var(--ink) 0 2px, transparent 2px 5px,
+      var(--ink) 5px 6px, transparent 6px 12px,
+      var(--ink) 12px 15px, transparent 15px 17px,
+      var(--ink) 17px 18px, transparent 18px 24px);
+  }
+  .footer p{
+    margin:0;
+    font-size:10.5px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--charcoal-soft);
+  }
+
+  @media (max-width:380px){
+    .receipt{ padding:26px 18px 18px; }
+    .star-btn svg{ width:30px; height:30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="receipt">
+
+  <div class="letterhead">
+    <h1>Cheetah Cyber Cafe</h1>
+    <p>CSC &middot; Internet &middot; Printing &middot; Documentation</p>
+    <p style="text-transform:none; font-size:10.5px; margin-top:4px;">Dighi Talab &middot; Near Court &middot; Gaya, Bihar</p>
+  </div>
+
+  <div class="token-row mono">
+    <span>Token</span>
+    <span id="tokenId">—</span>
+  </div>
+  <div class="token-row mono">
+    <span>Status</span>
+    <span id="statusValue" class="is-pending">Awaiting Rating</span>
+  </div>
+
+  <hr class="dotted">
+
+  <!-- STEP 1: RATING -->
+  <p class="step-label">Step 1</p>
+  <p class="step-title">Apna anubhav rate karein</p>
+  <p class="step-sub">Visit karne ke liye dhanyawad — neeche tap karke rating dein.</p>
+
+  <div class="stars" id="starRow" role="radiogroup" aria-label="Rating">
+    <!-- stars injected by JS -->
+  </div>
+  <p class="star-hint" id="starHint">Star par tap karein</p>
+
+  <!-- HIGH RATING PANEL -->
+  <div class="panel" id="highPanel">
+    <hr class="dotted">
+    <p class="step-label">Step 2</p>
+    <p class="step-title">Apna review choose karein</p>
+    <p class="step-sub">Koi suggestion select karein ya khud likhein — text edit bhi kar sakte hain, apna real experience hi share karein.</p>
+
+    <div id="suggestionGroups"></div>
+
+    <ul class="suggestion-list custom-card" style="padding:0;">
+      <li class="suggestion-item suggestion-custom">
+        <input type="radio" name="reviewChoice" id="optCustom">
+        <label for="optCustom" class="suggestion-card">
+          <span class="suggestion-idx mono">✍️</span>
+          <span class="suggestion-text">Main khud likhna chahta/chahti hoon</span>
+        </label>
+      </li>
+    </ul>
+
+    <span class="edit-label">Aapka review (edit kar sakte hain)</span>
+    <textarea id="reviewBox" placeholder="Yahan aapka review dikhega..."></textarea>
+
+    <button class="submit-btn" id="submitBtn" disabled>Google Maps Par Submit Karein →</button>
+
+    <div class="panel confirm-card" id="confirmPanel">
+      <p class="confirm-title">✓ Google review page khul gaya hai</p>
+      <p>Naye tab mein jaakar star rating dein, niche diya gaya review paste karein (long-press → Paste, ya Ctrl+V) aur Submit dabayein.</p>
+      <div class="copy-row">
+        <textarea id="confirmText" readonly></textarea>
+        <button class="small-btn" id="copyAgainBtn" type="button">Copy</button>
+      </div>
+      <a class="fallback-link" id="fallbackLink" href="#" target="_blank" rel="noopener">Tab nahi khula? Yahan tap karein</a>
+    </div>
+  </div>
+
+  <!-- LOW RATING PANEL -->
+  <div class="panel" id="lowPanel">
+    <hr class="dotted">
+    <div class="low-card">
+      <p>Feedback ke liye dhanyawad. Hume khed hai ki aapka experience utna accha nahi raha jitna hona chahiye tha.</p>
+      <p>Hum apni service behtar banane ki poori koshish karenge. 🙏</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="barcode"></div>
+    <p>Thank you for visiting · Cheetah Cyber Cafe</p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+
+  // ===== CONFIG =====
+  var PLACE_ID = "ChIJZy8YtBgr8zkR8SQYGRCL888";
+  var GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=" + PLACE_ID;
+
+  var CATEGORIES_5 = [
+    {
+      title: "📄 PAN Card & Aadhaar",
+      items: [
+        "PAN card mein naam correction yahan se karwaya, bahut professional tarike se kaam hua.",
+        "Aadhaar e-KYC aur update sirf kuch minute mein ho gaya, staff bahut efficient hai.",
+        "Dighi Talab wale Cheetah Cyber Cafe mein PAN aur Aadhaar dono ka kaam ek hi visit mein ho gaya.",
+        "Mera Aadhaar link aur address update dono yahan se hua, bina kisi pareshani ke.",
+        "Gaya court ke paas hi ye center hai, naya PAN card apply karna bahut easy raha yahan."
+      ]
+    },
+    {
+      title: "💼 Udyam / MSME Registration",
+      items: [
+        "Apna chhota business register karwana tha, Udyam registration yahan se smoothly ho gaya.",
+        "MSME certificate banwane mein bahut help mili, sahi guidance di gayi.",
+        "Vishnu Apartment ke paas ye cyber cafe business registration ke liye best hai Gaya mein.",
+        "Udyam registration ka pura process clearly samjhaya gaya, koi confusion nahi hua."
+      ]
+    },
+    {
+      title: "🎫 Train Ticket & Online Forms",
+      items: [
+        "Train ticket book karwana ho ya koi exam form fill karna ho, Cheetah Cyber Cafe se hamesha fast hota hai.",
+        "Online form fill-up aur document upload dono yahan se efficiently ho jata hai.",
+        "Shani Mandir ke paas hi hai aur train ticket booking ke liye sabse trusted jagah hai.",
+        "Exam form bharna thoda time-sensitive tha, par yahan time pe complete ho gaya."
+      ]
+    },
+    {
+      title: "🖥️ General CSC & Online Work",
+      items: [
+        "Gaya mein Dighi Talab ke paas sabse accha digital seva center hai ye.",
+        "Har tarah ka online kaam — form, printing, document work — sab kuch ek hi jagah milta hai.",
+        "Staff bahut helpful hai aur har process clearly explain karte hain.",
+        "Court ke paas located hone ki wajah se documentation ka kaam aur bhi convenient ho jata hai.",
+        "Trusted aur reliable cyber cafe hai, Gaya mein yahi mera go-to place hai online kaam ke liye."
+      ]
+    }
+  ];
+
+  var CATEGORIES_4 = [
+    {
+      title: "📄 PAN Card & Aadhaar",
+      items: [
+        "PAN aur Aadhaar ka kaam time pe ho gaya, overall achi service hai.",
+        "Aadhaar update ke liye gaya tha, kaam sahi se hua, thoda wait jarur karna pada."
+      ]
+    },
+    {
+      title: "💼 Udyam / Business Registration",
+      items: [
+        "Udyam registration karwaya, process theek raha, staff ne madad ki."
+      ]
+    },
+    {
+      title: "🎫 Train Ticket & Forms",
+      items: [
+        "Online form aur ticket booking ka kaam ho gaya, decent experience raha."
+      ]
+    },
+    {
+      title: "🖥️ General",
+      items: [
+        "Dighi Talab area mein achi jagah hai online kaam ke liye, recommend karunga.",
+        "Service achi hai, kaam ho jata hai, thoda aur fast ho sakta hai."
+      ]
+    }
+  ];
+
+  // ===== ELEMENTS =====
+  var starRow = document.getElementById('starRow');
+  var starHint = document.getElementById('starHint');
+  var statusValue = document.getElementById('statusValue');
+  var tokenId = document.getElementById('tokenId');
+  var highPanel = document.getElementById('highPanel');
+  var lowPanel = document.getElementById('lowPanel');
+  var suggestionGroups = document.getElementById('suggestionGroups');
+  var customRadio = document.getElementById('optCustom');
+  var reviewBox = document.getElementById('reviewBox');
+  var submitBtn = document.getElementById('submitBtn');
+  var confirmPanel = document.getElementById('confirmPanel');
+  var confirmText = document.getElementById('confirmText');
+  var copyAgainBtn = document.getElementById('copyAgainBtn');
+  var fallbackLink = document.getElementById('fallbackLink');
+
+  fallbackLink.href = GOOGLE_REVIEW_URL;
+
+  var selectedStars = 0;
+  var hints = ["", "Bahut kharab", "Theek nahi", "Average", "Accha", "Bahut accha!"];
+
+  // ===== TOKEN =====
+  (function setToken(){
+    var d = new Date();
+    var pad = function(n){ return String(n).padStart(2,'0'); };
+    tokenId.textContent = "CC-" + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) +
+      "-" + pad(d.getHours()) + pad(d.getMinutes());
+  })();
+
+  // ===== BUILD STARS =====
+  var STAR_PATH = "M12 1.5l3.09 6.26 6.91 1-5 4.87 1.18 6.88L12 17.27l-6.18 3.24L7 13.63l-5-4.87 6.91-1L12 1.5z";
+  for(var i=1;i<=5;i++){
+    var btn = document.createElement('button');
+    btn.type = "button";
+    btn.className = "star-btn";
+    btn.setAttribute('aria-label', i + " star");
+    btn.dataset.value = i;
+    btn.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24"><path d="'+STAR_PATH+'"/></svg>';
+    starRow.appendChild(btn);
+  }
+  var starBtns = Array.prototype.slice.call(starRow.querySelectorAll('.star-btn'));
+
+  function paintStars(n){
+    starBtns.forEach(function(b, idx){
+      b.classList.toggle('active', idx < n);
+    });
+  }
+
+  starBtns.forEach(function(btn){
+    btn.addEventListener('mouseenter', function(){
+      paintStars(parseInt(btn.dataset.value, 10));
+    });
+    btn.addEventListener('click', function(){
+      selectedStars = parseInt(btn.dataset.value, 10);
+      paintStars(selectedStars);
+      starHint.textContent = hints[selectedStars];
+      handleRatingChange(selectedStars);
+    });
+  });
+  starRow.addEventListener('mouseleave', function(){
+    paintStars(selectedStars);
+    starHint.textContent = selectedStars ? hints[selectedStars] : "Star par tap karein";
+  });
+
+  function handleRatingChange(n){
+    statusValue.textContent = "Rating: " + n + "/5";
+    statusValue.classList.remove('is-pending');
+    statusValue.classList.add('is-done');
+
+    if(n >= 4){
+      lowPanel.classList.remove('is-visible');
+      highPanel.classList.add('is-visible');
+      buildSuggestions(n);
+    } else {
+      highPanel.classList.remove('is-visible');
+      lowPanel.classList.add('is-visible');
+    }
+  }
+
+  // ===== SUGGESTIONS =====
+  function buildSuggestions(n){
+    var categories = n === 5 ? CATEGORIES_5 : CATEGORIES_4;
+    suggestionGroups.innerHTML = "";
+    confirmPanel.classList.remove('is-visible');
+    reviewBox.value = "";
+    customRadio.checked = false;
+    submitBtn.disabled = true;
+
+    categories.forEach(function(cat, catIdx){
+      var details = document.createElement('details');
+      details.className = "category";
+      if(catIdx === 0) details.open = true;
+
+      var summary = document.createElement('summary');
+      summary.innerHTML = cat.title + ' <span class="category-count">(' + cat.items.length + ')</span>';
+      details.appendChild(summary);
+
+      var ul = document.createElement('ul');
+      ul.className = "suggestion-list";
+
+      cat.items.forEach(function(text, itemIdx){
+        var id = "opt-" + catIdx + "-" + itemIdx;
+        var li = document.createElement('li');
+        li.className = "suggestion-item";
+        var num = String(itemIdx+1).padStart(2,'0');
+        li.innerHTML =
+          '<input type="radio" name="reviewChoice" id="'+id+'">' +
+          '<label for="'+id+'" class="suggestion-card">' +
+            '<span class="suggestion-idx mono">'+num+'</span>' +
+            '<span class="suggestion-text">'+text+'</span>' +
+          '</label>';
+        ul.appendChild(li);
+        li.querySelector('input').addEventListener('change', function(){
+          reviewBox.value = text;
+          toggleSubmit();
+        });
+      });
+
+      details.appendChild(ul);
+      suggestionGroups.appendChild(details);
+    });
+  }
+
+  customRadio.addEventListener('change', function(){
+    reviewBox.value = "";
+    reviewBox.focus();
+    toggleSubmit();
+  });
+
+  reviewBox.addEventListener('input', toggleSubmit);
+  function toggleSubmit(){
+    submitBtn.disabled = reviewBox.value.trim().length === 0;
+  }
+
+  // ===== COPY HELPERS =====
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function(resolve, reject){
+      try{
+        confirmText.removeAttribute('readonly');
+        confirmText.value = text;
+        confirmText.select();
+        var ok = document.execCommand('copy');
+        confirmText.setAttribute('readonly', true);
+        ok ? resolve() : reject();
+      } catch(e){ reject(e); }
+    });
+  }
+
+  // ===== SUBMIT =====
+  submitBtn.addEventListener('click', function(){
+    var text = reviewBox.value.trim();
+    if(!text) return;
+
+    // open synchronously first so popup blockers don't interfere
+    window.open(GOOGLE_REVIEW_URL, '_blank');
+
+    confirmText.value = text;
+    copyText(text).catch(function(){ /* clipboard blocked, manual copy box still shown */ });
+
+    confirmPanel.classList.add('is-visible');
+    statusValue.textContent = "Forwarded To Google";
+  });
+
+  copyAgainBtn.addEventListener('click', function(){
+    copyText(confirmText.value);
+    copyAgainBtn.textContent = "Copied";
+    setTimeout(function(){ copyAgainBtn.textContent = "Copy"; }, 1500);
+  });
+
+})();
+</script>
+
+</body>
+</html>
