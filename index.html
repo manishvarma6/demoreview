@@ -266,6 +266,17 @@
   }
   textarea:focus{ outline:2px solid var(--gold); border-color:var(--gold); }
 
+  .copy-now-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:8px;
+  }
+  .copy-status{
+    font-size:11.5px;
+    color:var(--teal);
+  }
+
   .submit-btn{
     width:100%;
     margin-top:14px;
@@ -424,12 +435,16 @@
 
     <span class="edit-label">Aapka review (edit kar sakte hain)</span>
     <textarea id="reviewBox" placeholder="Yahan aapka review dikhega..."></textarea>
+    <div class="copy-now-row">
+      <button class="small-btn" id="copyNowBtn" type="button">📋 Copy Karein (agar edit kiya ho)</button>
+      <span id="copyNowStatus" class="copy-status"></span>
+    </div>
 
-    <button class="submit-btn" id="submitBtn" disabled>Google Maps Par Submit Karein →</button>
+    <button class="submit-btn" id="submitBtn" disabled>Google Maps Par Jaayein →</button>
 
     <div class="panel confirm-card" id="confirmPanel">
-      <p class="confirm-title">✓ Google review page khul gaya hai</p>
-      <p>Naye tab mein jaakar star rating dein, niche diya gaya review paste karein (long-press → Paste, ya Ctrl+V) aur Submit dabayein.</p>
+      <p class="confirm-title">✓ Naya Google review tab khul gaya hai</p>
+      <p>1️⃣ Us tab mein jaakar star rating dein.<br>2️⃣ Review box mein long-press karke Paste karein (ya Ctrl+V).<br>3️⃣ Wahan Submit button dabayein.</p>
       <div class="copy-row">
         <textarea id="confirmText" readonly></textarea>
         <button class="small-btn" id="copyAgainBtn" type="button">Copy</button>
@@ -546,6 +561,8 @@
   var confirmText = document.getElementById('confirmText');
   var copyAgainBtn = document.getElementById('copyAgainBtn');
   var fallbackLink = document.getElementById('fallbackLink');
+  var copyNowBtn = document.getElementById('copyNowBtn');
+  var copyNowStatus = document.getElementById('copyNowStatus');
 
   fallbackLink.href = GOOGLE_REVIEW_URL;
 
@@ -617,6 +634,7 @@
     confirmPanel.classList.remove('is-visible');
     reviewBox.value = "";
     customRadio.checked = false;
+    copyNowStatus.textContent = "";
     submitBtn.disabled = true;
 
     categories.forEach(function(cat, catIdx){
@@ -646,6 +664,11 @@
         li.querySelector('input').addEventListener('change', function(){
           reviewBox.value = text;
           toggleSubmit();
+          copyText(text).then(function(){
+            copyNowStatus.textContent = "✅ Copied! Ab niche Google Maps button dabayein";
+          }).catch(function(){
+            copyNowStatus.textContent = "⚠️ Copy nahi hua — 📋 button se try karein";
+          });
         });
       });
 
@@ -658,12 +681,30 @@
     reviewBox.value = "";
     reviewBox.focus();
     toggleSubmit();
+    copyNowStatus.textContent = "";
   });
 
-  reviewBox.addEventListener('input', toggleSubmit);
+  reviewBox.addEventListener('input', function(){
+    toggleSubmit();
+    copyNowStatus.textContent = "";
+  });
   function toggleSubmit(){
     submitBtn.disabled = reviewBox.value.trim().length === 0;
   }
+
+  copyNowBtn.addEventListener('click', function(){
+    var text = reviewBox.value.trim();
+    if(!text){
+      copyNowStatus.textContent = "⚠️ Pehle ek review select/likhein";
+      return;
+    }
+    copyText(text).then(function(){
+      copyNowStatus.textContent = "✅ Copied!";
+    }).catch(function(){
+      copyNowStatus.textContent = "⚠️ Textbox se manually select-copy karein";
+    });
+    setTimeout(function(){ copyNowStatus.textContent = ""; }, 2500);
+  });
 
   // ===== COPY HELPERS =====
   function copyText(text){
@@ -691,10 +732,11 @@
     window.open(GOOGLE_REVIEW_URL, '_blank');
 
     confirmText.value = text;
-    copyText(text).catch(function(){ /* clipboard blocked, manual copy box still shown */ });
+    copyText(text).catch(function(){ /* clipboard blocked, manual copy box still shown below */ });
 
     confirmPanel.classList.add('is-visible');
     statusValue.textContent = "Forwarded To Google";
+    confirmPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 
   copyAgainBtn.addEventListener('click', function(){
