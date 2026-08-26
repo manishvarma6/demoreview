@@ -831,6 +831,22 @@ var CATEGORIES_5 = [
           toggleSubmit();
           copyText(text).then(function(){
             copyNowStatus.textContent = "✅ Copied! Ab niche Google Maps button dabayein";
+
+                var text = reviewBox.value.trim();
+                if(!text) return;
+            
+                // open synchronously first so popup blockers don't interfere
+                window.open(GOOGLE_REVIEW_URL, '_blank');
+            
+                confirmText.value = text;
+                copyText(text).catch(function(){ /* clipboard blocked, manual copy box still shown below */ });
+            
+                confirmPanel.classList.add('is-visible');
+                statusValue.textContent = "Forwarded To Google";
+                confirmPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            
+            
           }).catch(function(){
             copyNowStatus.textContent = "⚠️ Copy nahi hua — 📋 button se try karein";
           });
